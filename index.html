@@ -1,0 +1,1757 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dark Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Fira Code', monospace;
+    }
+    
+    .terminal-bg {
+      background: #0a0a0a;
+    }
+    
+    .glass-panel {
+      background: rgba(20, 20, 20, 0.9);
+      border: 1px solid rgba(0, 255, 65, 0.3);
+      box-shadow: 0 0 15px rgba(0, 255, 65, 0.1);
+    }
+    
+    .terminal-green {
+      color: #00ff41;
+      text-shadow: 0 0 3px rgba(0, 255, 65, 0.5);
+    }
+    
+    .terminal-blue {
+      color: #00c8ff;
+      text-shadow: 0 0 3px rgba(0, 200, 255, 0.5);
+    }
+    
+    .terminal-input {
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(0, 255, 65, 0.3);
+      color: #00ff41;
+      caret-color: #00ff41;
+    }
+    
+    .terminal-input:focus {
+      outline: none;
+      border-color: rgba(0, 255, 65, 0.8);
+      box-shadow: 0 0 8px rgba(0, 255, 65, 0.3);
+    }
+    
+    .terminal-btn {
+      background: rgba(0, 255, 65, 0.1);
+      border: 1px solid rgba(0, 255, 65, 0.5);
+      color: #00ff41;
+      transition: all 0.3s ease;
+    }
+    
+    .terminal-btn:hover:not(:disabled) {
+      background: rgba(0, 255, 65, 0.2);
+      box-shadow: 0 0 12px rgba(0, 255, 65, 0.4);
+    }
+    
+    .terminal-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    
+    .post-card {
+      background: rgba(15, 15, 15, 0.8);
+      border-left: 2px solid rgba(0, 255, 65, 0.3);
+      transition: all 0.3s ease;
+    }
+    
+    .post-card:hover {
+      border-left-color: rgba(0, 255, 65, 0.8);
+    }
+    
+    .post-card.compact {
+      padding: 0.5rem;
+    }
+    
+    .post-card.compact .avatar {
+      width: 1.5rem;
+      height: 1.5rem;
+      font-size: 0.75rem;
+    }
+    
+    .post-card.compact .username {
+      font-size: 0.75rem;
+    }
+    
+    .post-card.compact .content {
+      font-size: 0.75rem;
+    }
+    
+    .scrollbar::-webkit-scrollbar {
+      width: 8px;
+    }
+    
+    .scrollbar::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.5);
+    }
+    
+    .scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(0, 255, 65, 0.3);
+      border-radius: 4px;
+    }
+    
+    .dm-badge {
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    
+    .slide-in {
+      animation: slideIn 0.3s ease-out;
+    }
+    
+    @keyframes slideIn {
+      from {
+        transform: translateX(20px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+    
+    .lockdown-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.95);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    @keyframes springIn {
+      0% {
+        transform: scale(0) rotate(-10deg);
+        opacity: 0;
+      }
+      50% {
+        transform: scale(1.2) rotate(5deg);
+      }
+      75% {
+        transform: scale(0.9) rotate(-2deg);
+      }
+      100% {
+        transform: scale(1) rotate(0);
+        opacity: 1;
+      }
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0) scale(1); }
+      10% { transform: translateX(-10px) scale(1.02); }
+      20% { transform: translateX(10px) scale(0.98); }
+      30% { transform: translateX(-10px) scale(1.02); }
+      40% { transform: translateX(10px) scale(0.98); }
+      50% { transform: translateX(-10px) scale(1.02); }
+      60% { transform: translateX(10px) scale(0.98); }
+      70% { transform: translateX(-10px) scale(1.02); }
+      80% { transform: translateX(10px) scale(0.98); }
+      90% { transform: translateX(-5px) scale(1.01); }
+    }
+    
+    .lockdown-text {
+      animation: springIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55), shake 0.5s ease-in-out 0.6s;
+      font-size: 8rem;
+      font-weight: 900;
+      color: #ff0000;
+      text-shadow: 
+        0 0 10px rgba(255, 0, 0, 0.8),
+        0 0 20px rgba(255, 0, 0, 0.6),
+        0 0 30px rgba(255, 0, 0, 0.4),
+        0 0 40px rgba(255, 0, 0, 0.2);
+      letter-spacing: 0.5rem;
+    }
+    
+    .reason-text {
+      animation: springIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55) 0.3s backwards;
+      color: #ff6600;
+      text-shadow: 0 0 10px rgba(255, 102, 0, 0.8);
+    }
+
+    .owner-badge {
+      background: linear-gradient(135deg, #FFD700, #FFA500);
+      color: #000;
+      font-weight: 900;
+      text-shadow: none;
+    }
+
+    * {
+      cursor: none !important;
+    }
+
+    .custom-cursor {
+      position: fixed;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #00ff41;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s ease;
+      box-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+    }
+
+    .custom-cursor-trail {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      background: #00ff41;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      opacity: 0.6;
+      box-shadow: 0 0 5px rgba(0, 255, 65, 0.8);
+    }
+
+    .system-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.75rem;
+    }
+
+    .battery-indicator {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .battery-bar {
+      width: 24px;
+      height: 12px;
+      border: 2px solid #00ff41;
+      border-radius: 2px;
+      position: relative;
+      padding: 1px;
+    }
+
+    .battery-bar::after {
+      content: '';
+      position: absolute;
+      right: -4px;
+      top: 3px;
+      width: 2px;
+      height: 4px;
+      background: #00ff41;
+      border-radius: 0 2px 2px 0;
+    }
+
+    .battery-fill {
+      height: 100%;
+      background: #00ff41;
+      transition: width 0.3s ease;
+      box-shadow: 0 0 5px rgba(0, 255, 65, 0.5);
+    }
+
+    .battery-fill.low {
+      background: #ff0000;
+      box-shadow: 0 0 5px rgba(255, 0, 0, 0.5);
+    }
+
+    .delete-btn {
+      background: rgba(255, 0, 0, 0.1);
+      border: 1px solid rgba(255, 0, 0, 0.5);
+      color: #ff0000;
+    }
+
+    .delete-btn:hover {
+      background: rgba(255, 0, 0, 0.2);
+      box-shadow: 0 0 12px rgba(255, 0, 0, 0.4);
+    }
+
+    .notification-toast {
+      position: fixed;
+      top: 80px;
+      right: 20px;
+      background: rgba(0, 255, 65, 0.95);
+      color: #000;
+      padding: 16px 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0, 255, 65, 0.4);
+      z-index: 1000;
+      animation: slideInRight 0.3s ease-out;
+      max-width: 300px;
+      font-weight: 600;
+    }
+
+    .notification-toast.mention {
+      background: rgba(255, 200, 0, 0.95);
+      box-shadow: 0 4px 20px rgba(255, 200, 0, 0.4);
+    }
+
+    @keyframes slideInRight {
+      from {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    .mention-highlight {
+      background: rgba(255, 200, 0, 0.2);
+      padding: 2px 4px;
+      border-radius: 3px;
+      color: #ffc800;
+      font-weight: bold;
+    }
+
+    body.focus-mode header {
+      display: none;
+    }
+
+    body.focus-mode main {
+      padding-top: 1rem;
+    }
+
+    .command-item {
+      background: rgba(15, 15, 15, 0.8);
+      border-left: 2px solid rgba(0, 255, 65, 0.3);
+      padding: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .command-item:hover {
+      border-left-color: rgba(0, 255, 65, 0.8);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full terminal-bg">
+  <div class="h-full flex flex-col w-full"><!-- Header -->
+   <header class="glass-panel px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+     <div class="terminal-green text-2xl">
+      █▓▒░░▒▓█
+     </div>
+     <div>
+      <h1 id="site-title" class="text-xl font-bold terminal-green">DARK TERMINAL</h1>
+      <p id="welcome-msg" class="text-xs text-gray-500">Enter the void...</p>
+     </div>
+    </div>
+    <div class="system-info terminal-green">
+     <div class="battery-indicator">
+      <div class="battery-bar">
+       <div id="battery-fill" class="battery-fill" style="width: 100%"></div>
+      </div><span id="battery-percent">100%</span>
+     </div>
+     <div class="flex items-center gap-1"><span>🕐</span> <span id="cst-time">--:--:--</span>
+     </div>
+    </div>
+    <div class="flex items-center gap-3"><button id="admin-btn" class="terminal-btn px-4 py-2 text-sm font-semibold"> ⚙️ ADMIN </button> <button id="commands-btn" class="terminal-btn px-4 py-2 text-sm font-semibold"> ⌨️ COMMANDS </button> <button id="inbox-btn" class="terminal-btn px-4 py-2 text-sm font-semibold relative"> 📬 INBOX <span id="inbox-badge" class="hidden absolute -top-1 -right-1 w-5 h-5 bg-red-600 text-white text-xs rounded-full flex items-center justify-center dm-badge">0</span> </button> <button id="profile-btn" class="terminal-btn px-4 py-2 text-sm font-semibold"> 👤 <span id="username-display">GUEST</span> <span id="user-rank-badge" class="hidden text-xs px-2 py-0.5 border ml-2"></span> </button>
+    </div>
+   </header><!-- Main Content -->
+   <main class="flex-1 overflow-hidden flex flex-col px-6 py-4 w-full"><!-- New Post (only shown in feed view) -->
+    <div id="post-section" class="glass-panel p-4 mb-4">
+     <div class="flex gap-3">
+      <div class="terminal-green text-xl">
+       ▶
+      </div>
+      <div class="flex-1"><textarea id="post-input" placeholder="[ENTER MESSAGE]..." class="terminal-input w-full px-3 py-2 text-sm resize-none" rows="3" maxlength="500"></textarea>
+       <div class="flex justify-between items-center mt-2"><span id="char-count" class="text-xs text-gray-500">0/500</span> <button id="send-btn" class="terminal-btn px-6 py-2 text-sm font-semibold" disabled> SEND &gt;&gt; </button>
+       </div>
+      </div>
+     </div>
+    </div><!-- Posts Feed -->
+    <div id="posts-feed" class="flex-1 overflow-y-auto scrollbar space-y-3">
+     <div class="text-center py-16 text-gray-600">
+      <div class="text-4xl mb-3">
+       █▓▒░░▒▓█
+      </div>
+      <p class="text-sm">AWAITING TRANSMISSION...</p>
+     </div>
+    </div><!-- DM View -->
+    <div id="dm-view" class="hidden flex-1 flex flex-col">
+     <div class="glass-panel p-4 mb-4 flex items-center justify-between">
+      <div class="flex items-center gap-3"><button id="back-to-feed" class="terminal-btn px-3 py-2 text-sm"> ← BACK </button>
+       <div class="flex items-center gap-2">
+        <div id="dm-avatar" class="w-8 h-8 border-2 flex items-center justify-center text-sm font-bold"></div><span id="dm-username" class="terminal-green font-bold"></span>
+       </div>
+      </div>
+     </div><!-- DM Messages -->
+     <div id="dm-messages" class="flex-1 overflow-y-auto scrollbar space-y-3 mb-4">
+     </div><!-- DM Input -->
+     <div class="glass-panel p-4">
+      <div class="flex gap-2"><input type="text" id="dm-input" placeholder="[TYPE MESSAGE]..." class="terminal-input flex-1 px-3 py-2 text-sm" maxlength="500"> <button id="send-dm-btn" class="terminal-btn px-6 py-2 text-sm font-semibold"> SEND &gt;&gt; </button>
+      </div>
+     </div>
+    </div>
+   </main><!-- Admin Login Modal -->
+   <div id="admin-login-modal" class="hidden fixed inset-0 bg-black/90 items-center justify-center p-4 z-50">
+    <div class="glass-panel p-6 max-w-md w-full">
+     <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-bold terminal-green">// ADMIN ACCESS</h2><button id="close-admin-login" class="text-gray-400 hover:text-white text-2xl">×</button>
+     </div>
+     <div class="space-y-4">
+      <div><label class="text-xs terminal-green block mb-2">PASSWORD</label> <input type="password" id="admin-password" placeholder="[ENTER PASSWORD]" class="terminal-input w-full px-3 py-2 text-sm">
+      </div><button id="admin-login-btn" class="terminal-btn w-full py-3 text-sm font-semibold"> LOGIN &gt;&gt; </button>
+     </div>
+    </div>
+   </div><!-- Admin Panel Modal -->
+   <div id="admin-panel-modal" class="hidden fixed inset-0 bg-black/90 items-center justify-center p-4 z-50">
+    <div class="glass-panel p-6 max-w-2xl w-full max-h-[80%] overflow-hidden flex flex-col">
+     <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-bold terminal-green">// ADMIN PANEL</h2><button id="close-admin-panel" class="text-gray-400 hover:text-white text-2xl">×</button>
+     </div>
+     <div class="mb-4 glass-panel p-4">
+      <h3 class="text-sm font-bold terminal-green mb-3">OWNER STATUS</h3><button id="claim-owner-btn" class="terminal-btn w-full py-2 text-sm font-semibold"> 🐔 CLAIM OWNER BADGE </button>
+      <p class="text-xs text-gray-500 mt-2">Grants you the golden OWNER badge and chicken avatar!</p>
+     </div>
+     <div class="flex-1 overflow-hidden flex flex-col">
+      <h3 class="text-sm font-bold terminal-green mb-3">MANAGE POSTS</h3>
+      <div id="admin-posts-list" class="flex-1 overflow-y-auto scrollbar space-y-2">
+      </div>
+     </div>
+    </div>
+   </div><!-- Commands Modal -->
+   <div id="commands-modal" class="hidden fixed inset-0 bg-black/90 items-center justify-center p-4 z-50">
+    <div class="glass-panel p-6 max-w-2xl w-full max-h-[80%] overflow-hidden flex flex-col">
+     <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-bold terminal-green">// COMMANDS</h2><button id="close-commands" class="text-gray-400 hover:text-white text-2xl">×</button>
+     </div>
+     <div class="flex-1 overflow-y-auto scrollbar">
+      <div class="mb-4">
+       <h3 class="text-sm font-bold terminal-green mb-2">VISIBILITY COMMANDS</h3>
+       <div class="command-item">
+        <div class="flex items-center justify-between">
+         <div><span class="terminal-green font-bold">/hide</span>
+          <p class="text-xs text-gray-500 mt-1">Hide all posts (only you see empty feed)</p>
+         </div>
+        </div>
+       </div>
+       <div class="command-item">
+        <div class="flex items-center justify-between">
+         <div><span class="terminal-green font-bold">/show</span>
+          <p class="text-xs text-gray-500 mt-1">Show all posts again</p>
+         </div>
+        </div>
+       </div>
+       <div class="command-item">
+        <div class="flex items-center justify-between">
+         <div><span class="terminal-green font-bold">/hideuser @username</span>
+          <p class="text-xs text-gray-500 mt-1">Hide posts from specific user</p>
+         </div>
+        </div>
+       </div>
+       <div class="command-item">
+        <div class="flex items-center justify-between">
+         <div><span class="terminal-green font-bold">/showuser @username</span>
+          <p class="text-xs text-gray-500 mt-1">Show user's posts again</p>
+         </div>
+        </div>
+       </div>
+      </div>
+      <div class="mb-4">
+       <h3 class="text-sm font-bold terminal-green mb-2">UTILITY COMMANDS</h3>
+       <div class="command-item">
+        <div class="flex items-center justify-between">
+         <div><span class="terminal-green font-bold">/clear</span>
+          <p class="text-xs text-gray-500 mt-1">Clear the input field</p>
+         </div>
+        </div>
+       </div>
+       <div class="command-item">
+        <div class="flex items-center justify-between">
+         <div><span class="terminal-green font-bold">/stats</span>
+          <p class="text-xs text-gray-500 mt-1">View your XP and rank</p>
+         </div>
+        </div>
+       </div>
+       <div class="command-item">
+        <div class="flex items-center justify-between">
+         <div><span class="terminal-green font-bold">/time</span>
+          <p class="text-xs text-gray-500 mt-1">Show current CST time</p>
+         </div>
+        </div>
+       </div>
+       <div class="command-item">
+        <div class="flex items-center justify-between">
+         <div><span class="terminal-green font-bold">/users</span>
+          <p class="text-xs text-gray-500 mt-1">Count active users</p>
+         </div>
+        </div>
+       </div>
+      </div>
+      <div class="mb-4">
+       <h3 class="text-sm font-bold terminal-green mb-2">INTERFACE COMMANDS</h3>
+       <div class="command-item">
+        <div class="flex items-center justify-between">
+         <div><span class="terminal-green font-bold">/compact</span>
+          <p class="text-xs text-gray-500 mt-1">Toggle compact mode (smaller posts)</p>
+         </div>
+        </div>
+       </div>
+       <div class="command-item">
+        <div class="flex items-center justify-between">
+         <div><span class="terminal-green font-bold">/focus</span>
+          <p class="text-xs text-gray-500 mt-1">Toggle focus mode (hide header)</p>
+         </div>
+        </div>
+       </div>
+      </div>
+      <p class="text-xs text-gray-500 text-center mt-4">Type any command in the message box to use it</p>
+     </div>
+    </div>
+   </div><!-- Profile Modal -->
+   <div id="profile-modal" class="hidden fixed inset-0 bg-black/90 items-center justify-center p-4 z-50">
+    <div class="glass-panel p-6 max-w-md w-full">
+     <h2 class="text-xl font-bold terminal-green mb-4">// PROFILE SETUP</h2>
+     <div class="space-y-4">
+      <div><label class="text-xs terminal-green block mb-2">USERNAME</label> <input type="text" id="username-input" placeholder="[ENTER USERNAME]" class="terminal-input w-full px-3 py-2 text-sm" maxlength="20">
+      </div>
+      <div><label class="text-xs terminal-green block mb-2">AVATAR COLOR</label>
+       <div class="flex gap-2"><button class="color-btn w-12 h-12 border-2 border-transparent" style="background: #00ff41" data-color="#00ff41"></button> <button class="color-btn w-12 h-12 border-2 border-transparent" style="background: #00c8ff" data-color="#00c8ff"></button> <button class="color-btn w-12 h-12 border-2 border-transparent" style="background: #ffff00" data-color="#ffff00"></button> <button class="color-btn w-12 h-12 border-2 border-transparent" style="background: #ff0055" data-color="#ff0055"></button> <button class="color-btn w-12 h-12 border-2 border-transparent" style="background: #888888" data-color="#888888"></button>
+       </div>
+      </div><button id="save-profile-btn" class="terminal-btn w-full py-3 text-sm font-semibold"> SAVE &gt;&gt; </button>
+     </div>
+    </div>
+   </div><!-- User Profile View Modal -->
+   <div id="user-view-modal" class="hidden fixed inset-0 bg-black/90 items-center justify-center p-4 z-50">
+    <div class="glass-panel p-6 max-w-md w-full">
+     <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-bold terminal-green">// USER PROFILE</h2><button id="close-user-view" class="text-gray-400 hover:text-white text-2xl">×</button>
+     </div>
+     <div class="space-y-4">
+      <div class="flex items-center gap-4">
+       <div id="view-avatar" class="w-16 h-16 border-2 flex items-center justify-center text-2xl font-bold"></div>
+       <div>
+        <h3 id="view-username" class="text-lg font-bold terminal-green"></h3>
+        <p id="view-posts" class="text-sm text-gray-500"></p>
+       </div>
+      </div><button id="message-user-btn" class="terminal-btn w-full py-3 text-sm font-semibold"> ✉ SEND MESSAGE </button>
+     </div>
+    </div>
+   </div><!-- Inbox Modal -->
+   <div id="inbox-modal" class="hidden fixed inset-0 bg-black/90 items-center justify-center p-4 z-50">
+    <div class="glass-panel p-6 max-w-md w-full max-h-[80%] overflow-hidden flex flex-col">
+     <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-bold terminal-green">// INBOX</h2><button id="close-inbox" class="text-gray-400 hover:text-white text-2xl">×</button>
+     </div>
+     <div id="inbox-list" class="flex-1 overflow-y-auto scrollbar space-y-2">
+      <p class="text-gray-500 text-center py-4">No conversations</p>
+     </div>
+    </div>
+   </div>
+  </div><!-- Custom Cursor -->
+  <div class="custom-cursor" id="cursor"></div>
+  <div class="custom-cursor-trail" id="cursor-trail"></div>
+  <script>
+    // Configuration
+    const defaultConfig = {
+      site_title: 'DARK TERMINAL',
+      welcome_message: 'Enter the void...'
+    };
+
+    // State
+    let allData = [];
+    let currentUser = null;
+    let selectedColor = '#00ff41';
+    let currentView = 'feed';
+    let currentDMUser = null;
+    let lastPostTime = 0;
+    let postTimestamps = [];
+    let isAdmin = false;
+    const ADMIN_PASSWORD = 'chicken123';
+    
+    // Command system state
+    let hiddenPosts = false;
+    let hiddenUsers = new Set();
+    let compactMode = false;
+    let focusMode = false;
+
+    // Load user from localStorage
+    const savedUser = localStorage.getItem('terminal_user');
+    if (savedUser) {
+      try {
+        currentUser = JSON.parse(savedUser);
+      } catch (e) {
+        console.error('Failed to load user:', e);
+      }
+    }
+
+    // Check admin status
+    const savedAdmin = localStorage.getItem('terminal_admin');
+    if (savedAdmin === 'true') {
+      isAdmin = true;
+    }
+
+    // Element SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          document.getElementById('site-title').textContent = config.site_title || defaultConfig.site_title;
+          document.getElementById('welcome-msg').textContent = config.welcome_message || defaultConfig.welcome_message;
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['site_title', config.site_title || defaultConfig.site_title],
+          ['welcome_message', config.welcome_message || defaultConfig.welcome_message]
+        ])
+      });
+    }
+
+    // Data SDK Handler
+    const dataHandler = {
+      onDataChanged(data) {
+        console.log('Data changed:', data.length, 'items');
+        
+        // Check for new DMs and mentions
+        if (currentUser && allData.length > 0) {
+          // Check for new DMs
+          const newDMs = data.filter(item => 
+            item.type === 'dm' && 
+            item.dm_to === currentUser.username &&
+            !allData.some(old => old.id === item.id)
+          );
+
+          newDMs.forEach(dm => {
+            showNotification(`💬 New message from ${dm.dm_from}`, false);
+          });
+
+          // Check for new mentions
+          const newPosts = data.filter(item => 
+            item.type === 'post' &&
+            item.author !== currentUser.username &&
+            !allData.some(old => old.id === item.id)
+          );
+
+          newPosts.forEach(post => {
+            if (post.content.includes(`@${currentUser.username}`)) {
+              showNotification(`@${post.author} mentioned you!`, true);
+            }
+          });
+        }
+        
+        allData = data;
+        
+        if (currentView === 'feed') {
+          renderPosts();
+        } else if (currentView === 'dm') {
+          renderDMMessages();
+        }
+        
+        updateInboxBadge();
+        if (isAdmin && document.getElementById('admin-panel-modal').classList.contains('flex')) {
+          renderAdminPosts();
+        }
+      }
+    };
+
+    // Initialize Data SDK
+    async function initDataSDK() {
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (result.isOk) {
+          console.log('Data SDK initialized successfully');
+        } else {
+          console.error('Data SDK init failed:', result.error);
+        }
+      }
+    }
+
+    // Update inbox badge
+    function updateInboxBadge() {
+      if (!currentUser) return;
+      
+      const unreadDMs = allData.filter(d => 
+        d.type === 'dm' && 
+        d.dm_to === currentUser.username && 
+        !d.is_read
+      );
+      
+      const badge = document.getElementById('inbox-badge');
+      if (unreadDMs.length > 0) {
+        badge.textContent = unreadDMs.length;
+        badge.classList.remove('hidden');
+        badge.classList.add('flex');
+      } else {
+        badge.classList.add('hidden');
+      }
+      
+      // Update user rank badge
+      const userXP = getUserXP(currentUser.username);
+      const rank = getRank(userXP);
+      const rankBadge = document.getElementById('user-rank-badge');
+      if (rankBadge) {
+        if (currentUser.is_owner) {
+          rankBadge.textContent = 'OWNER';
+          rankBadge.className = 'text-xs px-2 py-0.5 border ml-2 owner-badge';
+        } else {
+          rankBadge.textContent = rank.name;
+          rankBadge.style.color = rank.color;
+          rankBadge.style.borderColor = rank.color;
+          rankBadge.className = 'text-xs px-2 py-0.5 border ml-2';
+        }
+        rankBadge.classList.remove('hidden');
+      }
+    }
+
+    // Process commands
+    function processCommand(command) {
+      const parts = command.trim().split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+      
+      switch(cmd) {
+        case '/hide':
+          hiddenPosts = true;
+          localStorage.setItem('terminal_hidden_posts', 'true');
+          renderPosts();
+          showToast('Posts hidden (only visible to you)');
+          return true;
+          
+        case '/show':
+          hiddenPosts = false;
+          localStorage.setItem('terminal_hidden_posts', 'false');
+          renderPosts();
+          showToast('Posts shown');
+          return true;
+          
+        case '/hideuser':
+          if (parts.length < 2) {
+            showToast('Usage: /hideuser @username');
+            return true;
+          }
+          const hideUsername = parts[1].replace('@', '');
+          hiddenUsers.add(hideUsername);
+          localStorage.setItem('terminal_hidden_users', JSON.stringify([...hiddenUsers]));
+          renderPosts();
+          showToast(`Hidden posts from @${hideUsername}`);
+          return true;
+          
+        case '/showuser':
+          if (parts.length < 2) {
+            showToast('Usage: /showuser @username');
+            return true;
+          }
+          const showUsername = parts[1].replace('@', '');
+          hiddenUsers.delete(showUsername);
+          localStorage.setItem('terminal_hidden_users', JSON.stringify([...hiddenUsers]));
+          renderPosts();
+          showToast(`Showing posts from @${showUsername}`);
+          return true;
+          
+        case '/clear':
+          document.getElementById('post-input').value = '';
+          document.getElementById('char-count').textContent = '0/500';
+          showToast('Input cleared');
+          return true;
+          
+        case '/stats':
+          if (!currentUser) {
+            showToast('Please set up your profile first');
+            return true;
+          }
+          const xp = getUserXP(currentUser.username);
+          const rank = getRank(xp);
+          showToast(`XP: ${xp} | Rank: ${rank.name}`);
+          return true;
+          
+        case '/time':
+          const now = new Date();
+          const cstTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/Chicago' }));
+          showToast(`CST: ${cstTime.toLocaleTimeString()}`);
+          return true;
+          
+        case '/users':
+          const uniqueUsers = new Set(allData.filter(d => d.type === 'post').map(d => d.author));
+          showToast(`Active users: ${uniqueUsers.size}`);
+          return true;
+          
+        case '/compact':
+          compactMode = !compactMode;
+          localStorage.setItem('terminal_compact_mode', compactMode.toString());
+          if (compactMode) {
+            document.body.classList.add('compact-mode');
+          } else {
+            document.body.classList.remove('compact-mode');
+          }
+          renderPosts();
+          showToast(`Compact mode ${compactMode ? 'enabled' : 'disabled'}`);
+          return true;
+          
+        case '/focus':
+          focusMode = !focusMode;
+          localStorage.setItem('terminal_focus_mode', focusMode.toString());
+          if (focusMode) {
+            document.body.classList.add('focus-mode');
+          } else {
+            document.body.classList.remove('focus-mode');
+          }
+          showToast(`Focus mode ${focusMode ? 'enabled' : 'disabled'}`);
+          return true;
+          
+        default:
+          return false;
+      }
+    }
+
+    // Render posts
+    function renderPosts() {
+      const feed = document.getElementById('posts-feed');
+      let posts = allData.filter(d => d.type === 'post');
+      
+      // Apply visibility filters
+      if (hiddenPosts) {
+        posts = [];
+      } else {
+        posts = posts.filter(p => !hiddenUsers.has(p.author));
+      }
+      
+      if (posts.length === 0) {
+        feed.innerHTML = `
+          <div class="text-center py-16 text-gray-600">
+            <div class="text-4xl mb-3">█▓▒░░▒▓█</div>
+            <p class="text-sm">AWAITING TRANSMISSION...</p>
+          </div>
+        `;
+        return;
+      }
+
+      const sorted = [...posts].sort((a, b) => 
+        new Date(b.created_at) - new Date(a.created_at)
+      );
+
+      feed.innerHTML = sorted.map(post => {
+        const userXP = getUserXP(post.author);
+        const rank = getRank(userXP);
+        const isOwner = post.is_owner || false;
+        const avatarContent = isOwner ? '🐔' : post.author.charAt(0).toUpperCase();
+        const compactClass = compactMode ? 'compact' : '';
+        
+        return `
+        <div class="post-card ${compactClass} p-4 border border-gray-800 slide-in">
+          <div class="flex items-start gap-3">
+            <button onclick="viewUserProfile('${escapeHtml(post.author)}')" class="avatar w-10 h-10 flex-shrink-0 border-2 flex items-center justify-center font-bold text-lg hover:opacity-80 transition-opacity" 
+                 style="border-color: ${post.avatar_color}; color: ${post.avatar_color}">
+              ${avatarContent}
+            </button>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-2 flex-wrap">
+                <button onclick="viewUserProfile('${escapeHtml(post.author)}')" class="username font-bold terminal-green hover:opacity-80 transition-opacity">${escapeHtml(post.author)}</button>
+                ${isOwner 
+                  ? '<span class="text-xs px-2 py-0.5 border owner-badge">OWNER</span>'
+                  : `<span class="text-xs px-2 py-0.5 border" style="color: ${rank.color}; border-color: ${rank.color}">${rank.name}</span>`
+                }
+                <span class="text-xs text-gray-600">${userXP} XP</span>
+                <span class="text-xs text-gray-600">${formatTime(post.created_at)}</span>
+                ${isAdmin ? `<button onclick="deletePostAdmin('${post.id}')" class="delete-btn px-2 py-1 text-xs ml-auto">🗑️ DELETE</button>` : ''}
+              </div>
+              <p class="content text-sm terminal-green break-words">${highlightMentions(escapeHtml(post.content))}</p>
+            </div>
+          </div>
+        </div>
+      `}).join('');
+    }
+
+    // Admin delete post
+    async function deletePostAdmin(postId) {
+      const post = allData.find(p => p.id === postId);
+      if (!post) return;
+      
+      const result = await window.dataSdk.delete(post);
+      if (result.isOk) {
+        showToast('Post deleted');
+      } else {
+        showToast('Failed to delete post');
+      }
+    }
+
+    // Render admin posts list
+    function renderAdminPosts() {
+      const container = document.getElementById('admin-posts-list');
+      const posts = allData.filter(d => d.type === 'post');
+      
+      if (posts.length === 0) {
+        container.innerHTML = '<p class="text-gray-500 text-center py-4">No posts</p>';
+        return;
+      }
+
+      const sorted = [...posts].sort((a, b) => 
+        new Date(b.created_at) - new Date(a.created_at)
+      );
+
+      container.innerHTML = sorted.map(post => `
+        <div class="glass-panel p-3">
+          <div class="flex items-start gap-2">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-xs font-bold terminal-green">${escapeHtml(post.author)}</span>
+                <span class="text-xs text-gray-600">${formatTime(post.created_at)}</span>
+              </div>
+              <p class="text-xs terminal-green break-words">${escapeHtml(post.content)}</p>
+            </div>
+            <button onclick="deletePostAdmin('${post.id}')" class="delete-btn px-2 py-1 text-xs flex-shrink-0">
+              🗑️
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Admin functions
+    function showAdminLogin() {
+      document.getElementById('admin-login-modal').classList.remove('hidden');
+      document.getElementById('admin-login-modal').classList.add('flex');
+    }
+
+    function hideAdminLogin() {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+      document.getElementById('admin-login-modal').classList.remove('flex');
+      document.getElementById('admin-password').value = '';
+    }
+
+    function showAdminPanel() {
+      renderAdminPosts();
+      document.getElementById('admin-panel-modal').classList.remove('hidden');
+      document.getElementById('admin-panel-modal').classList.add('flex');
+    }
+
+    function hideAdminPanel() {
+      document.getElementById('admin-panel-modal').classList.add('hidden');
+      document.getElementById('admin-panel-modal').classList.remove('flex');
+    }
+
+    async function claimOwner() {
+      if (!currentUser) {
+        showToast('Please set up your profile first');
+        return;
+      }
+
+      currentUser.is_owner = true;
+      localStorage.setItem('terminal_user', JSON.stringify(currentUser));
+      
+      // Update all existing posts by this user
+      const userPosts = allData.filter(d => d.author === currentUser.username);
+      for (const post of userPosts) {
+        post.is_owner = true;
+        await window.dataSdk.update(post);
+      }
+      
+      updateInboxBadge();
+      showToast('🐔 OWNER status claimed!');
+    }
+
+    // View user profile
+    function viewUserProfile(username) {
+      if (!currentUser) {
+        showToast('Please set up your profile first');
+        showProfileModal();
+        return;
+      }
+      
+      if (username === currentUser.username) {
+        showToast('That\'s you!');
+        return;
+      }
+      
+      const userPosts = allData.filter(d => d.author === username && d.type === 'post');
+      if (userPosts.length === 0) return;
+      
+      const latestPost = userPosts[userPosts.length - 1];
+      const userXP = getUserXP(username);
+      const rank = getRank(userXP);
+      const isOwner = latestPost.is_owner || false;
+      
+      document.getElementById('view-username').textContent = username;
+      document.getElementById('view-posts').textContent = `${userPosts.length} posts • ${userXP} XP • ${isOwner ? 'OWNER' : rank.name}`;
+      
+      const avatar = document.getElementById('view-avatar');
+      avatar.style.borderColor = latestPost.avatar_color;
+      avatar.style.color = latestPost.avatar_color;
+      avatar.textContent = isOwner ? '🐔' : username.charAt(0).toUpperCase();
+      
+      document.getElementById('message-user-btn').onclick = () => {
+        openDM(username);
+        hideUserViewModal();
+      };
+      
+      document.getElementById('user-view-modal').classList.remove('hidden');
+      document.getElementById('user-view-modal').classList.add('flex');
+    }
+
+    // Open DM with user
+    function openDM(username) {
+      if (!currentUser) {
+        showToast('Please set up your profile first');
+        showProfileModal();
+        return;
+      }
+      
+      currentView = 'dm';
+      currentDMUser = username;
+      
+      // Mark messages as read
+      const unreadMessages = allData.filter(d => 
+        d.type === 'dm' && 
+        d.dm_to === currentUser.username && 
+        d.dm_from === username && 
+        !d.is_read
+      );
+      
+      unreadMessages.forEach(async (msg) => {
+        msg.is_read = true;
+        await window.dataSdk.update(msg);
+      });
+      
+      // Update UI
+      const userPosts = allData.filter(d => d.author === username);
+      const color = userPosts.length > 0 ? userPosts[0].avatar_color : '#00ff41';
+      const isOwner = userPosts.length > 0 && userPosts[0].is_owner;
+      
+      document.getElementById('dm-username').textContent = username.toUpperCase();
+      const avatar = document.getElementById('dm-avatar');
+      avatar.style.borderColor = color;
+      avatar.style.color = color;
+      avatar.textContent = isOwner ? '🐔' : username.charAt(0).toUpperCase();
+      
+      // Show DM view
+      document.getElementById('post-section').classList.add('hidden');
+      document.getElementById('posts-feed').classList.add('hidden');
+      document.getElementById('dm-view').classList.remove('hidden');
+      
+      renderDMMessages();
+    }
+
+    // Render DM messages
+    function renderDMMessages() {
+      if (!currentUser || !currentDMUser) return;
+      
+      const container = document.getElementById('dm-messages');
+      const messages = allData.filter(d => 
+        d.type === 'dm' && 
+        ((d.dm_from === currentUser.username && d.dm_to === currentDMUser) ||
+         (d.dm_from === currentDMUser && d.dm_to === currentUser.username))
+      );
+      
+      messages.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      
+      if (messages.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-16 text-gray-600">
+            <div class="text-3xl mb-2">✉</div>
+            <p class="text-sm">No messages yet</p>
+          </div>
+        `;
+        return;
+      }
+      
+      container.innerHTML = messages.map(msg => {
+        const isSent = msg.dm_from === currentUser.username;
+        const isOwner = msg.is_owner || false;
+        const avatarContent = isOwner ? '🐔' : msg.author.charAt(0).toUpperCase();
+        
+        return `
+          <div class="flex ${isSent ? 'justify-end' : 'justify-start'}">
+            <div class="glass-panel p-3 max-w-[70%] ${isSent ? 'border-[rgba(0,255,65,0.5)]' : 'border-[rgba(0,200,255,0.5)]'}">
+              <div class="flex items-center gap-2 mb-1">
+                <div class="w-6 h-6 border flex items-center justify-center text-xs font-bold" 
+                  style="border-color: ${msg.avatar_color}; color: ${msg.avatar_color}">
+                  ${avatarContent}
+                </div>
+                <span class="text-xs font-bold ${isSent ? 'terminal-green' : 'terminal-blue'}">${escapeHtml(msg.author)}</span>
+                <span class="text-xs text-gray-600">${formatTime(msg.created_at)}</span>
+              </div>
+              <p class="text-sm terminal-green break-words">${highlightMentions(escapeHtml(msg.content))}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+      
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // Open inbox
+    function openInbox() {
+      if (!currentUser) {
+        showToast('Please set up your profile first');
+        showProfileModal();
+        return;
+      }
+      
+      const conversations = new Map();
+      
+      allData.filter(d => d.type === 'dm').forEach(msg => {
+        if (msg.dm_to === currentUser.username || msg.dm_from === currentUser.username) {
+          const otherUser = msg.dm_to === currentUser.username ? msg.dm_from : msg.dm_to;
+          
+          if (!conversations.has(otherUser) || new Date(msg.created_at) > new Date(conversations.get(otherUser).created_at)) {
+            conversations.set(otherUser, msg);
+          }
+        }
+      });
+      
+      const container = document.getElementById('inbox-list');
+      
+      if (conversations.size === 0) {
+        container.innerHTML = `
+          <p class="text-gray-500 text-center py-4">No conversations</p>
+        `;
+      } else {
+        const sorted = Array.from(conversations.entries()).sort((a, b) => 
+          new Date(b[1].created_at) - new Date(a[1].created_at)
+        );
+        
+        container.innerHTML = sorted.map(([username, msg]) => {
+          const unreadCount = allData.filter(d => 
+            d.type === 'dm' && 
+            d.dm_from === username && 
+            d.dm_to === currentUser.username && 
+            !d.is_read
+          ).length;
+          
+          const isOwner = msg.is_owner || false;
+          const avatarContent = isOwner ? '🐔' : username.charAt(0).toUpperCase();
+          
+          return `
+            <button onclick="openDMFromInbox('${username}')" class="w-full text-left glass-panel p-3 hover:border-[rgba(0,255,65,0.8)] transition-all">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 border-2 flex items-center justify-center font-bold" 
+                  style="border-color: ${msg.avatar_color}; color: ${msg.avatar_color}">
+                  ${avatarContent}
+                </div>
+                <div class="flex-1">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-bold terminal-green">${escapeHtml(username)}</span>
+                    ${unreadCount > 0 ? `<span class="text-xs bg-red-600 text-white px-2 py-0.5 rounded-full dm-badge">${unreadCount}</span>` : ''}
+                  </div>
+                  <p class="text-xs text-gray-500 truncate">${escapeHtml(msg.content)}</p>
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+      
+      document.getElementById('inbox-modal').classList.remove('hidden');
+      document.getElementById('inbox-modal').classList.add('flex');
+    }
+
+    function openDMFromInbox(username) {
+      hideInboxModal();
+      openDM(username);
+    }
+
+    // Back to feed
+    function backToFeed() {
+      currentView = 'feed';
+      currentDMUser = null;
+      
+      document.getElementById('dm-view').classList.add('hidden');
+      document.getElementById('post-section').classList.remove('hidden');
+      document.getElementById('posts-feed').classList.remove('hidden');
+      
+      renderPosts();
+    }
+
+    // Spam detection
+    function isSpam(text) {
+      const words = text.toLowerCase().split(/\s+/);
+      const wordCount = {};
+      
+      // Count word occurrences
+      words.forEach(word => {
+        if (word.length > 2) {
+          wordCount[word] = (wordCount[word] || 0) + 1;
+        }
+      });
+      
+      // Check if any word appears too many times
+      for (let word in wordCount) {
+        if (wordCount[word] >= 5) {
+          return true;
+        }
+      }
+      
+      // Check for repetitive characters
+      if (/(.)\1{6,}/.test(text)) {
+        return true;
+      }
+      
+      return false;
+    }
+    
+    // XP Bypass detection - posting too fast
+    function isXPBypass() {
+      const now = Date.now();
+      postTimestamps.push(now);
+      
+      // Keep only last 9 seconds of timestamps
+      postTimestamps = postTimestamps.filter(t => now - t < 9000);
+      
+      // Check if posting too fast (less than 3 seconds between posts, 3 times in a row)
+      if (postTimestamps.length >= 3) {
+        let consecutive = 0;
+        for (let i = postTimestamps.length - 1; i > 0; i--) {
+          if (postTimestamps[i] - postTimestamps[i-1] < 3000) {
+            consecutive++;
+            if (consecutive >= 2) {
+              return true;
+            }
+          } else {
+            break;
+          }
+        }
+      }
+      
+      return false;
+    }
+    
+    // Show lockdown screen
+    function showLockdown() {
+      // First show warning toast
+      showToast('woah dude calm down!');
+      
+      // Wait a moment then show lockdown
+      setTimeout(() => {
+        const overlay = document.createElement('div');
+        overlay.className = 'lockdown-overlay';
+        overlay.id = 'lockdown-overlay';
+        
+        // Create lockdown text container
+        const container = document.createElement('div');
+        container.className = 'text-center z-10';
+        
+        const lockdownText = document.createElement('div');
+        lockdownText.className = 'lockdown-text';
+        lockdownText.textContent = 'LOCKDOWN!';
+        
+        const reasonText = document.createElement('div');
+        reasonText.className = 'reason-text text-2xl font-bold mt-8';
+        reasonText.textContent = 'REASON: TRYING TO BYPASS XP SYSTEM!';
+        
+        container.appendChild(lockdownText);
+        container.appendChild(reasonText);
+        overlay.appendChild(container);
+        
+        document.body.appendChild(overlay);
+        
+        // Remove after 8 seconds
+        setTimeout(() => {
+          overlay.style.opacity = '0';
+          overlay.style.transition = 'opacity 0.5s';
+          setTimeout(() => overlay.remove(), 500);
+        }, 8000);
+      }, 500);
+    }
+
+    // Send post
+    async function sendPost() {
+      if (!currentUser) {
+        showProfileModal();
+        showToast('Please set up your profile first');
+        return;
+      }
+
+      const input = document.getElementById('post-input');
+      const content = input.value.trim();
+
+      if (!content) {
+        showToast('Message cannot be empty');
+        return;
+      }
+
+      // Check if it's a command
+      if (content.startsWith('/')) {
+        const isCommand = processCommand(content);
+        if (isCommand) {
+          input.value = '';
+          document.getElementById('char-count').textContent = '0/500';
+          return;
+        }
+      }
+
+      // XP Bypass check - must be before spam check
+      if (isXPBypass()) {
+        showLockdown();
+        return;
+      }
+
+      // Spam check
+      if (isSpam(content)) {
+        showToast('🐔 chicken does not like spammers...');
+        return;
+      }
+
+      if (allData.length >= 999) {
+        showToast('Message limit reached (999)');
+        return;
+      }
+
+      const btn = document.getElementById('send-btn');
+      btn.disabled = true;
+      btn.textContent = 'SENDING...';
+
+      const xpGained = calculateXPGain(content);
+
+      const newPost = {
+        id: 'post_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+        type: 'post',
+        content: content,
+        author: currentUser.username,
+        hearts: 0,
+        created_at: new Date().toISOString(),
+        xp: xpGained,
+        avatar_color: currentUser.color,
+        bio: '',
+        dm_to: '',
+        dm_from: '',
+        is_read: false,
+        is_owner: currentUser.is_owner || false
+      };
+
+      const result = await window.dataSdk.create(newPost);
+
+      if (result.isOk) {
+        input.value = '';
+        document.getElementById('char-count').textContent = '0/500';
+        showToast(`Message sent! +${xpGained} XP`);
+        lastPostTime = Date.now();
+      } else {
+        showToast('Failed to send message');
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'SEND >>';
+    }
+
+    // Send DM
+    async function sendDM() {
+      if (!currentUser || !currentDMUser) return;
+
+      const input = document.getElementById('dm-input');
+      const content = input.value.trim();
+
+      if (!content) {
+        showToast('Message cannot be empty');
+        return;
+      }
+
+      // Spam check
+      if (isSpam(content)) {
+        showToast('🐔 chicken does not like spammers...');
+        return;
+      }
+
+      if (allData.length >= 999) {
+        showToast('Message limit reached (999)');
+        return;
+      }
+
+      const btn = document.getElementById('send-dm-btn');
+      btn.disabled = true;
+      btn.textContent = 'SENDING...';
+
+      const newDM = {
+        id: 'dm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+        type: 'dm',
+        content: content,
+        author: currentUser.username,
+        hearts: 0,
+        created_at: new Date().toISOString(),
+        xp: 0,
+        avatar_color: currentUser.color,
+        bio: '',
+        dm_to: currentDMUser,
+        dm_from: currentUser.username,
+        is_read: false,
+        is_owner: currentUser.is_owner || false
+      };
+
+      const result = await window.dataSdk.create(newDM);
+
+      if (result.isOk) {
+        input.value = '';
+        showToast('Message sent!');
+      } else {
+        showToast('Failed to send message');
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'SEND >>';
+    }
+
+    // Profile modal functions
+    function showProfileModal() {
+      document.getElementById('profile-modal').classList.remove('hidden');
+      document.getElementById('profile-modal').classList.add('flex');
+    }
+
+    function hideProfileModal() {
+      document.getElementById('profile-modal').classList.add('hidden');
+      document.getElementById('profile-modal').classList.remove('flex');
+    }
+
+    function hideUserViewModal() {
+      document.getElementById('user-view-modal').classList.add('hidden');
+      document.getElementById('user-view-modal').classList.remove('flex');
+    }
+
+    function hideInboxModal() {
+      document.getElementById('inbox-modal').classList.add('hidden');
+      document.getElementById('inbox-modal').classList.remove('flex');
+    }
+
+    // XP and Rank System
+    function getRank(xp) {
+      if (xp < 10) return { name: 'NOVICE', color: '#888888' };
+      if (xp < 25) return { name: 'AMATEUR', color: '#00c8ff' };
+      if (xp < 50) return { name: 'NICE', color: '#00ff41' };
+      if (xp < 100) return { name: 'AWESOME', color: '#ffff00' };
+      if (xp < 200) return { name: 'LEGEND', color: '#ff0055' };
+      return { name: 'MASTER', color: '#ff00ff' };
+    }
+
+    function getUserXP(username) {
+      const userPosts = allData.filter(d => d.author === username);
+      return userPosts.reduce((total, post) => total + (post.xp || 0), 0);
+    }
+
+    function calculateXPGain(content) {
+      let xp = 2;
+      
+      if (content.length > 100) xp += 1;
+      if (content.length > 200) xp += 2;
+      
+      return xp;
+    }
+
+    // Save profile
+    function saveProfile() {
+      const username = document.getElementById('username-input').value.trim();
+      
+      if (!username) {
+        showToast('Username required');
+        return;
+      }
+
+      // Check if username is already taken by another user
+      const existingUsers = new Set();
+      allData.forEach(item => {
+        if (item.author && item.author.toLowerCase() !== (currentUser?.username?.toLowerCase() || '')) {
+          existingUsers.add(item.author.toLowerCase());
+        }
+      });
+
+      if (existingUsers.has(username.toLowerCase())) {
+        showToast('Sorry, name is already in use!');
+        return;
+      }
+
+      if (!currentUser) {
+        currentUser = {};
+      }
+
+      currentUser.username = username;
+      currentUser.color = selectedColor;
+
+      localStorage.setItem('terminal_user', JSON.stringify(currentUser));
+      document.getElementById('username-display').textContent = username.toUpperCase();
+      hideProfileModal();
+      showToast('Profile saved!');
+      
+      document.getElementById('send-btn').disabled = false;
+      updateInboxBadge();
+    }
+
+    // Utilities
+    function formatTime(isoString) {
+      const date = new Date(isoString);
+      const now = new Date();
+      const diffSec = Math.floor((now - date) / 1000);
+      
+      if (diffSec < 60) return 'NOW';
+      if (diffSec < 3600) return Math.floor(diffSec / 60) + 'M';
+      if (diffSec < 86400) return Math.floor(diffSec / 3600) + 'H';
+      return Math.floor(diffSec / 86400) + 'D';
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.className = 'fixed bottom-4 left-1/2 transform -translate-x-1/2 glass-panel px-4 py-2 text-sm terminal-green z-50';
+      toast.textContent = '// ' + message;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 2000);
+    }
+
+    // Show notification
+    function showNotification(message, isMention) {
+      const notification = document.createElement('div');
+      notification.className = `notification-toast ${isMention ? 'mention' : ''}`;
+      notification.textContent = message;
+      document.body.appendChild(notification);
+      
+      setTimeout(() => {
+        notification.style.opacity = '0';
+        notification.style.transition = 'opacity 0.3s';
+        setTimeout(() => notification.remove(), 300);
+      }, 4000);
+    }
+
+    // Highlight mentions in text
+    function highlightMentions(text) {
+      // Match @username pattern
+      let result = text.replace(/@(\w+)/g, '<span class="mention-highlight">@$1</span>');
+      // Highlight the word "chicken" in orange
+      result = result.replace(/\bchicken\b/gi, '<span style="color: #ff6600; font-weight: bold; text-shadow: 0 0 5px rgba(255, 102, 0, 0.5);">$&</span>');
+      return result;
+    }
+
+    // Event listeners
+    document.getElementById('post-input').addEventListener('input', (e) => {
+      const count = e.target.value.length;
+      document.getElementById('char-count').textContent = count + '/500';
+      document.getElementById('send-btn').disabled = !e.target.value.trim() || !currentUser;
+    });
+
+    document.getElementById('send-btn').addEventListener('click', sendPost);
+    document.getElementById('send-dm-btn').addEventListener('click', sendDM);
+    
+    document.getElementById('dm-input').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendDM();
+      }
+    });
+
+    document.getElementById('back-to-feed').addEventListener('click', backToFeed);
+    document.getElementById('inbox-btn').addEventListener('click', openInbox);
+    document.getElementById('close-inbox').addEventListener('click', hideInboxModal);
+    document.getElementById('close-user-view').addEventListener('click', hideUserViewModal);
+    
+    // Commands modal
+    document.getElementById('commands-btn').addEventListener('click', () => {
+      document.getElementById('commands-modal').classList.remove('hidden');
+      document.getElementById('commands-modal').classList.add('flex');
+    });
+    
+    document.getElementById('close-commands').addEventListener('click', () => {
+      document.getElementById('commands-modal').classList.add('hidden');
+      document.getElementById('commands-modal').classList.remove('flex');
+    });
+
+    // Admin event listeners
+    document.getElementById('admin-btn').addEventListener('click', () => {
+      if (isAdmin) {
+        showAdminPanel();
+      } else {
+        showAdminLogin();
+      }
+    });
+
+    document.getElementById('close-admin-login').addEventListener('click', hideAdminLogin);
+    document.getElementById('close-admin-panel').addEventListener('click', hideAdminPanel);
+
+    document.getElementById('admin-login-btn').addEventListener('click', () => {
+      const password = document.getElementById('admin-password').value;
+      if (password === ADMIN_PASSWORD) {
+        isAdmin = true;
+        localStorage.setItem('terminal_admin', 'true');
+        hideAdminLogin();
+        showAdminPanel();
+        showToast('Admin access granted!');
+      } else {
+        showToast('Invalid password');
+      }
+    });
+
+    document.getElementById('claim-owner-btn').addEventListener('click', claimOwner);
+
+    document.getElementById('profile-btn').addEventListener('click', () => {
+      if (currentUser) {
+        document.getElementById('username-input').value = currentUser.username;
+        document.querySelectorAll('.color-btn').forEach(btn => {
+          btn.classList.toggle('border-white', btn.dataset.color === currentUser.color);
+        });
+      }
+      showProfileModal();
+    });
+
+    document.getElementById('save-profile-btn').addEventListener('click', saveProfile);
+
+    document.querySelectorAll('.color-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('border-white'));
+        btn.classList.add('border-white');
+        selectedColor = btn.dataset.color;
+      });
+    });
+
+    // Initialize
+    async function init() {
+      await initDataSDK();
+      
+      // Load command preferences from localStorage
+      if (localStorage.getItem('terminal_hidden_posts') === 'true') {
+        hiddenPosts = true;
+      }
+      
+      const savedHiddenUsers = localStorage.getItem('terminal_hidden_users');
+      if (savedHiddenUsers) {
+        try {
+          hiddenUsers = new Set(JSON.parse(savedHiddenUsers));
+        } catch (e) {
+          console.error('Failed to load hidden users');
+        }
+      }
+      
+      if (localStorage.getItem('terminal_compact_mode') === 'true') {
+        compactMode = true;
+        document.body.classList.add('compact-mode');
+      }
+      
+      if (localStorage.getItem('terminal_focus_mode') === 'true') {
+        focusMode = true;
+        document.body.classList.add('focus-mode');
+      }
+      
+      if (currentUser) {
+        document.getElementById('username-display').textContent = currentUser.username.toUpperCase();
+        document.getElementById('send-btn').disabled = false;
+        updateInboxBadge();
+      } else {
+        showProfileModal();
+      }
+
+      // Custom cursor
+      const cursor = document.getElementById('cursor');
+      const cursorTrail = document.getElementById('cursor-trail');
+      
+      document.addEventListener('mousemove', (e) => {
+        cursor.style.left = e.clientX + 'px';
+        cursor.style.top = e.clientY + 'px';
+        
+        setTimeout(() => {
+          cursorTrail.style.left = e.clientX + 'px';
+          cursorTrail.style.top = e.clientY + 'px';
+        }, 50);
+      });
+
+      document.addEventListener('mousedown', () => {
+        cursor.style.transform = 'translate(-50%, -50%) scale(0.8)';
+      });
+
+      document.addEventListener('mouseup', () => {
+        cursor.style.transform = 'translate(-50%, -50%) scale(1)';
+      });
+
+      // Update CST time
+      function updateTime() {
+        const now = new Date();
+        const cstTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/Chicago' }));
+        const hours = String(cstTime.getHours()).padStart(2, '0');
+        const minutes = String(cstTime.getMinutes()).padStart(2, '0');
+        const seconds = String(cstTime.getSeconds()).padStart(2, '0');
+        document.getElementById('cst-time').textContent = `${hours}:${minutes}:${seconds} CST`;
+      }
+      
+      updateTime();
+      setInterval(updateTime, 1000);
+
+      // Update battery
+      async function updateBattery() {
+        if ('getBattery' in navigator) {
+          try {
+            const battery = await navigator.getBattery();
+            const percent = Math.round(battery.level * 100);
+            const fill = document.getElementById('battery-fill');
+            const percentText = document.getElementById('battery-percent');
+            
+            fill.style.width = percent + '%';
+            percentText.textContent = percent + '%';
+            
+            if (percent <= 20) {
+              fill.classList.add('low');
+            } else {
+              fill.classList.remove('low');
+            }
+
+            battery.addEventListener('levelchange', () => {
+              const newPercent = Math.round(battery.level * 100);
+              fill.style.width = newPercent + '%';
+              percentText.textContent = newPercent + '%';
+              
+              if (newPercent <= 20) {
+                fill.classList.add('low');
+              } else {
+                fill.classList.remove('low');
+              }
+            });
+          } catch (e) {
+            // Battery API not supported, simulate battery
+            simulateBattery();
+          }
+        } else {
+          // Battery API not supported, simulate battery
+          simulateBattery();
+        }
+      }
+
+      function simulateBattery() {
+        let percent = 85;
+        const fill = document.getElementById('battery-fill');
+        const percentText = document.getElementById('battery-percent');
+        
+        fill.style.width = percent + '%';
+        percentText.textContent = percent + '%';
+        
+        // Slowly decrease battery over time (simulation)
+        setInterval(() => {
+          percent = Math.max(20, percent - Math.random() * 0.5);
+          fill.style.width = percent + '%';
+          percentText.textContent = Math.round(percent) + '%';
+          
+          if (percent <= 20) {
+            fill.classList.add('low');
+          }
+        }, 60000); // Update every minute
+      }
+
+      updateBattery();
+    }
+
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9bd1c28b320148f7',t:'MTc2ODI3NDQ0OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
